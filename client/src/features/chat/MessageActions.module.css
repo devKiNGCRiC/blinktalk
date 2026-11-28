@@ -64,3 +64,14 @@
 .reactions button:hover {
     background: var(--surface-3);
 }
+
+.confirmText {
+    margin-bottom: 16px;
+    color: var(--text-muted);
+}
+
+.confirmActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}

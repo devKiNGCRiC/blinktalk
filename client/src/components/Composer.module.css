@@ -138,6 +138,18 @@
     opacity: 0.35;
 }
 
+.counter {
+    margin: 6px 12px 0;
+    text-align: right;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+.counterLow {
+    color: var(--danger);
+    font-weight: 700;
+}
+
 @keyframes slide-up {
     from {
         opacity: 0;

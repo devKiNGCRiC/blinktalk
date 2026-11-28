@@ -11,7 +11,8 @@ Open the site, get matched with a random person, talk, and hit **Next**. No acco
 - **Interest tags:** matched with someone who shares one for a few seconds, then with anyone
 - A live **"N online"** count, a **typing indicator** and an **icebreaker** question when you connect
 - **Reactions** on messages (❤️ 😂 😮 😢 👍 🔥) and **Save chat** as a text file
-- **Esc Esc** to skip, Enter to send, and a sound when you're matched
+- **Esc Esc** to skip on desktop, tap Next twice on phones, and a sound when you're matched
+- A **"New messages"** button when you've scrolled up, and your unsent text is kept per chat
 
 **Safety**
 - **Report** (spam, harassment, sexual content, under 18, other) also skips the chat
@@ -34,6 +35,8 @@ Open the site, get matched with a random person, talk, and hit **Next**. No acco
 | Shown to the stranger as | "Stranger" | Name, avatar, country flag |
 | Add friend after a chat | – | ✓ (both must accept) |
 | Friends list with history, ✓✓ read receipts, replies, reactions | – | ✓ |
+
+**Accounts:** reset a forgotten password with a 6-digit email code, block people (and unblock them in Settings), and delete your account with everything in it.
 
 **Everything else:** 5 themes (Midnight Neon, Sunset, Clean Light, Matcha, Y2K Pink), profiles with generated avatars, presence and unread badges, automatic reconnects, and a phone layout with a bottom tab bar.
 
@@ -92,6 +95,7 @@ cp .env.example .env        # then set MONGODB_URI and JWT_SECRET (see below)
 | `STRANGER_SEARCH_COOLDOWN_MS` | `1500` | Minimum time between two Next presses |
 | `REPORT_BAN_THRESHOLD` | `3` | Reports from different people (in 24 h) that trigger a 24 h ban |
 | `AUTH_RATE_LIMIT` | `20` | Login/signup attempts per IP every 10 minutes |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | (off) | Email for password reset codes. Without `SMTP_HOST`, development servers print the code in the console |
 | `TRUST_PROXY` | (off) | Set to `1` behind a proxy (Render, Railway, Nginx) so limits use the real IP |
 
 ### Run in development

@@ -106,31 +106,6 @@
     color: var(--text-muted);
 }
 
-.passwordWrap {
-    position: relative;
-}
-
-.passwordWrap :global(.input) {
-    padding-right: 46px;
-}
-
-.reveal {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    color: var(--text-muted);
-}
-
-.reveal:hover {
-    color: var(--text);
-}
-
 .rules {
     list-style: none;
     margin: 4px 0 0;
@@ -185,11 +160,76 @@
     flex-shrink: 0;
 }
 
-.link {
-    color: var(--accent);
-    font: inherit;
+.labelRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.forgot {
+    color: var(--accent-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.forgot:hover {
     text-decoration: underline;
     text-underline-offset: 2px;
+}
+
+.termsError {
+    color: var(--danger);
+}
+
+.forgotWrap {
+    display: grid;
+    gap: 14px;
+}
+
+.back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.back:hover {
+    color: var(--text);
+}
+
+.formTitle {
+    font-size: var(--text-xl);
+}
+
+.formLede {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.notice {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: var(--text-sm);
+}
+
+.notice svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--accent-strong);
+}
+
+.code {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.4em;
 }
 
 .note {
@@ -227,6 +267,21 @@
 @media (max-width: 480px) {
     .layout {
         padding: 20px 16px 32px;
+        gap: 20px;
+    }
+
+    /* Phones: just the logo and headline above the form, so the form is on screen */
+    .hero {
+        gap: 10px;
+        padding-right: 40px; /* room for the close button */
+    }
+
+    .headline {
+        font-size: 1.9rem;
+    }
+
+    .lede {
+        display: none;
     }
 
     .card {

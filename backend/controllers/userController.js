@@ -202,7 +202,7 @@ const getContacts = async (req, res) => {
 
         // Friends with their presence
         const user = await User.findById(me)
-            .populate('friends', 'username displayName avatar isOnline lastSeen isActive');
+            .populate('friends', 'username displayName avatar bio country isOnline lastSeen isActive');
         const friends = (user.friends || []).filter(friend => friend.isActive !== false);
 
         // Unread messages per friend

@@ -251,6 +251,19 @@ export function ChatProvider({ children }) {
         }
     }, [toast]);
 
+    // Block = remove the friendship and stop all messages between you
+    const block = useCallback(async friend => {
+        const name = friend.displayName || friend.username;
+        try {
+            await usersApi.blockUser(friend._id);
+            await usersApi.unfriend(friend._id);
+            dispatch({ type: 'CONTACT_REMOVED', userId: friend._id });
+            toast.info(`You blocked ${name}. Unblock any time in Settings.`);
+        } catch (error) {
+            toast.error(errorMessage(error, `Couldn't block ${name}.`));
+        }
+    }, [toast]);
+
     // Typing indicator for the open chat
     const emitTyping = useCallback(isTyping => {
         const { active } = stateRef.current;
@@ -279,8 +292,9 @@ export function ChatProvider({ children }) {
         setReplyTo,
         react,
         unfriend,
+        block,
         emitTyping
-    }), [state, myId, totalUnread, openChat, closeChat, sendMessage, retryMessage, deleteMessage, setReplyTo, react, unfriend, emitTyping]);
+    }), [state, myId, totalUnread, openChat, closeChat, sendMessage, retryMessage, deleteMessage, setReplyTo, react, unfriend, block, emitTyping]);
 
     return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }

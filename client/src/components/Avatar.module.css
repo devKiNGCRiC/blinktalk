@@ -18,8 +18,8 @@
 .initials {
     display: grid;
     place-items: center;
-    background: var(--accent-gradient);
-    color: var(--on-accent);
+    background: var(--accent-soft);
+    color: var(--on-accent-soft);
     font-family: var(--font-display);
     font-weight: 700;
     font-size: calc(var(--size) * 0.38);

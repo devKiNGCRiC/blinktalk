@@ -1,38 +1,65 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { SendHorizontal, Smile, X, CornerUpLeft } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useDismiss } from '../lib/useDismiss';
+import { getDraft, setDraft } from '../lib/drafts';
 import styles from './Composer.module.css';
 
 // The emoji picker is large, so it's only downloaded the first time it opens
 const EmojiPicker = lazy(() => import('emoji-picker-react'));
 
 const MAX_LINES = 5;
-const TYPING_REPEAT_MS = 2000; // re-send "typing" at most this often
-const TYPING_IDLE_MS = 1500;   // "stopped typing" after this long without input
+const MAX_LENGTH = 5000;
+const COUNTER_FROM = 4500;         // show "123 left" near the limit
+const TYPING_REPEAT_MS = 2000;     // re-send "typing" at most this often
+const TYPING_IDLE_MS = 1500;       // "stopped typing" after this long without input
+
+const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 /**
  * Message input: auto-growing textarea, emoji picker and send button.
- * Enter sends, Shift+Enter adds a new line.
+ * Desktop: Enter sends, Shift+Enter adds a line. Touch: Enter adds a line, the button sends.
+ * Unsent text is kept per conversation (draftKey) while the app is open.
+ * `seed` ({ text, id }) puts text in the box, e.g. an icebreaker to edit before sending.
  */
-export default function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, placeholder = 'Message', focusKey }) {
-    const [text, setText] = useState('');
+export default function Composer({
+    onSend, onTyping, replyTo, onCancelReply, disabled, placeholder = 'Message', focusKey, draftKey = focusKey, seed
+}) {
+    const [text, setTextState] = useState(() => getDraft(draftKey));
     const [pickerOpen, setPickerOpen] = useState(false);
     const textareaRef = useRef(null);
     const pickerRef = useRef(null);
     const typingState = useRef({ lastSent: 0, idleTimer: null });
     const { isDark } = useTheme();
 
-    // Focus the input when the conversation changes or a reply starts
+    const setText = useCallback(next => {
+        setTextState(next);
+        setDraft(draftKey, next);
+    }, [draftKey]);
+
+    // Load the saved draft when the conversation changes
+    useEffect(() => {
+        setTextState(getDraft(draftKey));
+    }, [draftKey]);
+
+    // Text handed in from outside (icebreaker)
+    useEffect(() => {
+        if (!seed?.text) return;
+        setText(seed.text);
+        requestAnimationFrame(() => {
+            const textarea = textareaRef.current;
+            textarea?.focus();
+            textarea?.setSelectionRange(seed.text.length, seed.text.length);
+        });
+    }, [seed, setText]);
+
+    // Focus the input when the conversation changes or a reply starts (not on phones,
+    // where it would pop the keyboard up uninvited)
     useEffect(() => {
         if (!disabled && window.matchMedia('(pointer: fine)').matches) {
             textareaRef.current?.focus();
         }
     }, [focusKey, replyTo, disabled]);
-
-    // Reset draft when switching conversations
-    useEffect(() => {
-        setText('');
-    }, [focusKey]);
 
     // Grow the textarea with its content, up to MAX_LINES
     useEffect(() => {
@@ -43,20 +70,8 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
         textarea.style.height = `${Math.min(textarea.scrollHeight, lineHeight * MAX_LINES + 20)}px`;
     }, [text]);
 
-    // Close the emoji picker on outside click
-    useEffect(() => {
-        if (!pickerOpen) return undefined;
-        const onDown = event => {
-            if (!pickerRef.current?.contains(event.target)) setPickerOpen(false);
-        };
-        const onKey = event => event.key === 'Escape' && setPickerOpen(false);
-        document.addEventListener('mousedown', onDown);
-        document.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('mousedown', onDown);
-            document.removeEventListener('keydown', onKey);
-        };
-    }, [pickerOpen]);
+    const closePicker = useCallback(() => setPickerOpen(false), []);
+    useDismiss(pickerRef, pickerOpen, closePicker);
 
     // Stop "typing…" when leaving the conversation
     useEffect(() => () => {
@@ -90,7 +105,7 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
     }
 
     function handleKeyDown(event) {
-        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouch()) {
             event.preventDefault();
             send();
         }
@@ -101,7 +116,7 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
         const textarea = textareaRef.current;
         const start = textarea?.selectionStart ?? text.length;
         const end = textarea?.selectionEnd ?? text.length;
-        const next = text.slice(0, start) + emoji + text.slice(end);
+        const next = (text.slice(0, start) + emoji + text.slice(end)).slice(0, MAX_LENGTH);
         setText(next);
         requestAnimationFrame(() => {
             textarea?.focus();
@@ -110,6 +125,7 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
     }
 
     const replyName = replyTo?.sender?.displayName || replyTo?.sender?.username || 'message';
+    const left = MAX_LENGTH - text.length;
 
     return (
         <div className={styles.wrap}>
@@ -164,8 +180,9 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
                     rows={1}
                     value={text}
                     placeholder={placeholder}
-                    maxLength={5000}
+                    maxLength={MAX_LENGTH}
                     disabled={disabled}
+                    enterKeyHint={isTouch() ? 'enter' : 'send'}
                     onChange={event => {
                         setText(event.target.value);
                         signalTyping();
@@ -182,6 +199,12 @@ export default function Composer({ onSend, onTyping, replyTo, onCancelReply, dis
                     <SendHorizontal size={20} />
                 </button>
             </div>
+
+            {text.length >= COUNTER_FROM && (
+                <p className={`${styles.counter} ${left <= 100 ? styles.counterLow : ''}`} aria-live="polite">
+                    {left.toLocaleString()} characters left
+                </p>
+            )}
         </div>
     );
 }

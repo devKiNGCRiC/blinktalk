@@ -1,0 +1,54 @@
+.wrap {
+    position: relative;
+}
+
+.menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    min-width: 200px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    animation: menu-in 0.18s var(--ease-out);
+    transform-origin: top right;
+}
+
+.menu button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.menu button svg {
+    color: var(--text-muted);
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+    background: var(--surface-2);
+    outline: none;
+}
+
+.menu .danger,
+.menu .danger svg {
+    color: var(--danger);
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}

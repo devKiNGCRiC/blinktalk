@@ -21,13 +21,32 @@
     display: none;
 }
 
-.title {
+.identity {
+    flex: 1;
     min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: -6px;
+    padding: 6px;
+    border-radius: var(--radius-md);
+    text-align: left;
 }
 
-.title h2 {
+button.identity:hover {
+    background: var(--surface-2);
+}
+
+.title {
+    min-width: 0;
+    display: grid;
+}
+
+.name {
+    font-family: var(--font-display);
     font-size: var(--text-md);
     font-weight: 700;
+    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -93,4 +112,40 @@
 
 .headerEnd {
     margin-left: auto;
+}
+
+/* ---------- Profile sheet ---------- */
+
+.profile {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.profileName {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 700;
+}
+
+.muted {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.bio {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    overflow-wrap: anywhere;
+}
+
+.profileActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }

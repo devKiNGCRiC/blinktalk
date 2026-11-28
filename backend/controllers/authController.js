@@ -4,8 +4,14 @@
 
 // This file handles all authentication-related logic
 
-// Import User model
+const crypto = require('crypto');
+
+// Import models
 const User = require('../models/User');
+const Message = require('../models/Message');
+
+// Email (SMTP, or the console in development)
+const { sendMail } = require('../config/mailer');
 
 // Import JWT utility
 const { generateToken } = require('../config/jwt');
@@ -321,6 +327,130 @@ const verifyTokenRoute = async (req, res) => {
 };
 
 // ============================================
+// Forgot / Reset Password
+// ============================================
+
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+
+const hashCode = code => crypto.createHash('sha256').update(code).digest('hex');
+
+/**
+ * @route   POST /api/auth/forgot-password
+ * @desc    Email a 6-digit reset code. Always answers the same way, so it
+ *          can't be used to find out which emails have accounts.
+ * @access  Public
+ */
+const forgotPassword = async (req, res) => {
+    try {
+        const email = req.body.email.trim().toLowerCase();
+        const user = await User.findOne({ email, isActive: true });
+
+        if (user) {
+            const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+            user.resetCodeHash = hashCode(code);
+            user.resetCodeExpires = new Date(Date.now() + RESET_CODE_TTL_MS);
+            user.resetAttempts = 0;
+            await user.save();
+
+            await sendMail({
+                to: user.email,
+                subject: 'Your BlinkTalk reset code',
+                text: `Your code is ${code}\n\nIt expires in 15 minutes. If you didn't ask to reset your password, you can ignore this email.`
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'If an account uses that email, we sent it a code.'
+        });
+    } catch (error) {
+        console.error('Forgot Password Error:', error);
+        res.status(500).json({ success: false, message: 'Couldn\'t send the code. Try again.' });
+    }
+};
+
+/**
+ * @route   POST /api/auth/reset-password
+ * @desc    Check the code, set the new password and log the user in
+ * @access  Public
+ */
+const resetPassword = async (req, res) => {
+    const invalid = () => res.status(400).json({
+        success: false,
+        message: 'That code is wrong or has expired. Ask for a new one.'
+    });
+
+    try {
+        const email = req.body.email.trim().toLowerCase();
+        const user = await User.findOne({ email, isActive: true })
+            .select('+resetCodeHash +resetCodeExpires +resetAttempts');
+
+        if (!user || !user.resetCodeHash || user.resetCodeExpires < new Date()
+            || user.resetAttempts >= RESET_MAX_ATTEMPTS) {
+            return invalid();
+        }
+
+        if (hashCode(req.body.code.trim()) !== user.resetCodeHash) {
+            user.resetAttempts += 1;
+            await user.save();
+            return invalid();
+        }
+
+        user.password = req.body.password;
+        user.resetCodeHash = null;
+        user.resetCodeExpires = null;
+        user.resetAttempts = 0;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Password updated',
+            data: { user: user.toSafeObject(), token: generateToken(user._id) }
+        });
+    } catch (error) {
+        console.error('Reset Password Error:', error);
+        res.status(500).json({ success: false, message: 'Couldn\'t reset your password. Try again.' });
+    }
+};
+
+// ============================================
+// Delete Account
+// ============================================
+
+/**
+ * @route   DELETE /api/auth/account
+ * @desc    Permanently delete the account, its friendships and private messages
+ * @access  Private
+ */
+const deleteAccount = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id).select('+password');
+        if (!user || !(await user.comparePassword(req.body?.password || ''))) {
+            return res.status(401).json({ success: false, message: 'Password is incorrect' });
+        }
+
+        const me = user._id;
+        const friends = user.friends.map(id => id.toString());
+
+        await User.updateMany({}, { $pull: { friends: me, blockedUsers: me } });
+        await Message.deleteMany({ room: null, $or: [{ sender: me }, { receiver: me }] });
+        await User.deleteOne({ _id: me });
+
+        // Friends' apps drop the chat right away
+        const io = req.app.get('io');
+        if (io) {
+            friends.forEach(id => io.to(`user:${id}`).emit('friend:removed', { userId: me.toString() }));
+        }
+
+        res.status(200).json({ success: true, message: 'Account deleted' });
+    } catch (error) {
+        console.error('Delete Account Error:', error);
+        res.status(500).json({ success: false, message: 'Couldn\'t delete your account. Try again.' });
+    }
+};
+
+// ============================================
 // Export Controller Functions
 // ============================================
 
@@ -330,5 +460,8 @@ module.exports = {
     getCurrentUser,
     logout,
     changePassword,
-    verifyTokenRoute
+    verifyTokenRoute,
+    forgotPassword,
+    resetPassword,
+    deleteAccount
 };

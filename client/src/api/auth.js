@@ -22,3 +22,16 @@ export function logout() {
 export function changePassword(currentPassword, newPassword, confirmNewPassword) {
     return http.post('/auth/change-password', { currentPassword, newPassword, confirmNewPassword });
 }
+
+export function forgotPassword(email) {
+    return http.post('/auth/forgot-password', { email });
+}
+
+export async function resetPassword(email, code, password) {
+    const { data } = await http.post('/auth/reset-password', { email, code, password });
+    return data.data; // { user, token }
+}
+
+export function deleteAccount(password) {
+    return http.delete('/auth/account', { data: { password } });
+}

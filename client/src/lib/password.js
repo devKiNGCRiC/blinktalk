@@ -21,3 +21,26 @@ export function usernameError(value) {
     if (!/^[a-zA-Z0-9_]+$/.test(value)) return 'Use only letters, numbers and underscores';
     return null;
 }
+
+export function emailError(value) {
+    if (!value.trim()) return 'Enter your email';
+    if (!/^\S+@\S+\.\S+$/.test(value.trim())) return 'That doesn’t look like an email address';
+    return null;
+}
+
+/**
+ * Everything wrong with the sign-up form, keyed by field, in screen order.
+ * Empty object = ready to submit.
+ */
+export function signupErrors({ username, email, password, acceptedTerms }) {
+    const errors = {};
+    const name = usernameError(username.trim());
+    if (name) errors.username = username.trim() ? name : 'Pick a username';
+    const mail = emailError(email);
+    if (mail) errors.email = mail;
+    if (!isStrongPassword(password)) {
+        errors.password = password ? 'Your password needs everything on the list below' : 'Choose a password';
+    }
+    if (!acceptedTerms) errors.terms = 'Tick this box to confirm you’re 18+ and agree to the rules';
+    return errors;
+}

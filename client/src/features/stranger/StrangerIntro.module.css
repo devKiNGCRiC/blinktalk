@@ -91,9 +91,9 @@
     align-items: center;
     gap: 4px;
     padding: 4px 6px 4px 10px;
-    border-radius: 999px;
-    background: var(--accent-gradient);
-    color: var(--on-accent);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--on-accent-soft);
     font-size: var(--text-sm);
     font-weight: 600;
 }
@@ -129,9 +129,8 @@
 }
 
 .locked {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: grid;
+    gap: 8px;
     padding: 12px 14px;
     border: 1px dashed var(--border);
     border-radius: var(--radius-md);
@@ -148,6 +147,37 @@
 .locked svg {
     flex-shrink: 0;
     color: var(--accent);
+}
+
+.lockedTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-weight: 700;
+}
+
+.perks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.perks span {
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+.lockedCta {
+    color: var(--accent-strong);
+    font-weight: 700;
+}
+
+.termsError {
+    color: var(--danger);
 }
 
 .terms {
@@ -209,5 +239,37 @@
 @media (max-width: 480px) {
     .filters {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Phones: a smaller hero, so the Start button is on screen without scrolling */
+@media (max-width: 767px) {
+    .intro {
+        gap: 10px;
+        padding: calc(20px + env(safe-area-inset-top)) 16px 24px;
+    }
+
+    .icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+    }
+
+    .icon svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .intro h1 {
+        font-size: 1.75rem;
+    }
+
+    .lede {
+        font-size: var(--text-sm);
+    }
+
+    .card {
+        padding: 16px;
+        gap: 14px;
     }
 }

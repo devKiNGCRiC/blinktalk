@@ -97,7 +97,7 @@
     justify-content: flex-end;
     gap: 4px;
     margin-top: 2px;
-    font-size: 0.6875rem;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     user-select: none;
 }
@@ -175,9 +175,14 @@
     color: var(--text);
 }
 
+/* Keyboard users see the toolbar when they tab into it, on any device */
+.tools:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
 @media (hover: hover) {
-    .row:hover .tools,
-    .tools:focus-within {
+    .row:hover .tools {
         opacity: 1;
         pointer-events: auto;
     }

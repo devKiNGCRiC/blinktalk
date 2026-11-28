@@ -1,8 +1,9 @@
-import { memo, useRef, useState } from 'react';
-import { Check, CheckCheck, Clock, AlertCircle, CornerUpLeft, Copy, Trash2, SmilePlus } from 'lucide-react';
+import { memo, useCallback, useRef, useState } from 'react';
+import { Check, CheckCheck, Clock, AlertCircle, CornerUpLeft, Copy, MoreHorizontal, SmilePlus } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import Avatar from '../../components/Avatar';
 import { formatClock } from '../../lib/format';
+import { useDismiss } from '../../lib/useDismiss';
 import styles from './MessageBubble.module.css';
 
 const LONG_PRESS_MS = 450;
@@ -58,6 +59,9 @@ function MessageBubble({ item, isRoom, onReply, onActions, onRetry, onReact, myI
     const toast = useToast();
     const pressTimer = useRef(null);
     const [picking, setPicking] = useState(false);
+    const stackRef = useRef(null);
+    const closePicker = useCallback(() => setPicking(false), []);
+    useDismiss(stackRef, picking, closePicker);
 
     if (message.type === 'system') {
         return <div className={styles.system}>{message.content}</div>;
@@ -102,7 +106,7 @@ function MessageBubble({ item, isRoom, onReply, onActions, onRetry, onReact, myI
                 </div>
             )}
 
-            <div className={styles.stack}>
+            <div className={styles.stack} ref={stackRef}>
                 {isRoom && !isMine && isFirst && <span className={styles.sender}>{senderName}</span>}
 
                 <div className={styles.line}>
@@ -138,17 +142,18 @@ function MessageBubble({ item, isRoom, onReply, onActions, onRetry, onReact, myI
                             )}
                             <button onClick={() => onReply(message)} aria-label="Reply"><CornerUpLeft size={16} /></button>
                             <button onClick={copy} aria-label="Copy text"><Copy size={16} /></button>
-                            <button onClick={() => onActions(message)} aria-label="Delete"><Trash2 size={16} /></button>
+                            <button onClick={() => onActions(message)} aria-label="More actions" title="More (delete…)">
+                                <MoreHorizontal size={16} />
+                            </button>
                         </div>
                     )}
                 </div>
 
                 {picking && canAct && (
-                    <div className={styles.picker} role="menu">
+                    <div className={styles.picker} role="group" aria-label="Pick a reaction">
                         {REACTIONS.map(emoji => (
                             <button
                                 key={emoji}
-                                role="menuitem"
                                 onClick={() => { onReact(message, emoji); setPicking(false); }}
                                 aria-label={`React ${emoji}`}
                             >

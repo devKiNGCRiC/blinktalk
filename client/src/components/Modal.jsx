@@ -1,29 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import styles from './Modal.module.css';
 
 /**
  * Dialog that becomes a bottom sheet on small screens.
- * Closes on Escape, the scrim, or the close button, and returns focus afterwards.
+ * Keeps keyboard focus inside, closes on Escape, the scrim or the close button,
+ * and gives focus back afterwards.
  */
 export default function Modal({ title, onClose, children, size = 'md' }) {
     const panelRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
+    useFocusTrap(panelRef);
 
     useEffect(() => {
-        const previouslyFocused = document.activeElement;
-        const firstField = panelRef.current?.querySelector('input, textarea, select, button:not([data-close])');
-        (firstField || panelRef.current)?.focus();
-
         const onKey = event => {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape') onCloseRef.current();
         };
         document.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            previouslyFocused?.focus?.();
-        };
-    }, [onClose]);
+        return () => document.removeEventListener('keydown', onKey);
+    }, []);
 
     return createPortal(
         <div className={styles.scrim} onMouseDown={event => event.target === event.currentTarget && onClose()}>

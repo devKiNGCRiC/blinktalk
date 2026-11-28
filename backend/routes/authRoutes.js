@@ -15,7 +15,10 @@ const {
     getCurrentUser,
     logout,
     changePassword,
-    verifyTokenRoute
+    verifyTokenRoute,
+    forgotPassword,
+    resetPassword,
+    deleteAccount
 } = require('../controllers/authController');
 
 // Import middleware
@@ -24,7 +27,9 @@ const { authRateLimit } = require('../middleware/rateLimit');
 const {
     validateRegistration,
     validateLogin,
-    validatePasswordChange
+    validatePasswordChange,
+    validateForgotPassword,
+    validateResetPassword
 } = require('../middleware/validation');
 
 // ============================================
@@ -70,6 +75,27 @@ router.post('/logout', protect, logout);
  * Flow: Request -> Auth Middleware -> Validation -> Controller
  */
 router.post('/change-password', protect, validatePasswordChange, changePassword);
+
+/**
+ * @route   POST /api/auth/forgot-password
+ * @desc    Email a 6-digit password reset code
+ * @access  Public
+ */
+router.post('/forgot-password', authRateLimit, validateForgotPassword, forgotPassword);
+
+/**
+ * @route   POST /api/auth/reset-password
+ * @desc    Set a new password with the emailed code, then log in
+ * @access  Public
+ */
+router.post('/reset-password', authRateLimit, validateResetPassword, resetPassword);
+
+/**
+ * @route   DELETE /api/auth/account
+ * @desc    Permanently delete the account (needs the password)
+ * @access  Private
+ */
+router.delete('/account', protect, deleteAccount);
 
 /**
  * @route   GET /api/auth/verify

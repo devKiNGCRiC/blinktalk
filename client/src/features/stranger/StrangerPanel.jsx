@@ -1,16 +1,48 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ghost, Filter } from 'lucide-react';
 import { useStranger } from './useStranger';
 import StrangerIntro from './StrangerIntro';
 import StrangerChat from './StrangerChat';
 import styles from './StrangerPanel.module.css';
 
+/** "0:07" since the search started */
+function useElapsed(running) {
+    const [seconds, setSeconds] = useState(0);
+    useEffect(() => {
+        if (!running) return undefined;
+        setSeconds(0);
+        const started = Date.now();
+        const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+        return () => clearInterval(timer);
+    }, [running]);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Tells the tab bar when something happens here while another tab is open:
+ * a match, a new message or the stranger leaving.
+ */
+function useActivity(state, active, onActivity) {
+    const seen = useRef({ phase: state.phase, count: 0 });
+    useEffect(() => {
+        const theirs = state.lines.filter(line => line.kind === 'them').length;
+        const previous = seen.current;
+        const changed = theirs > previous.count
+            || (state.phase !== previous.phase && ['connected', 'ended'].includes(state.phase));
+        seen.current = { phase: state.phase, count: theirs };
+        if (changed && !active) onActivity?.();
+    }, [state.lines, state.phase, active, onActivity]);
+}
+
 /**
  * Stranger chat screen: start → searching → chat.
  */
-export default function StrangerPanel({ active, guest, onOpenFriend }) {
+export default function StrangerPanel({ active, guest, onOpenFriend, onActivity }) {
     const stranger = useStranger();
     const { state, connected } = stranger;
+    const searching = state.phase === 'searching';
+    const elapsed = useElapsed(searching);
+    useActivity(state, active, onActivity);
 
     // "Next" and "New chat" reuse the interests and filters from the last start
     const lastSearch = useRef({});
@@ -33,7 +65,7 @@ export default function StrangerPanel({ active, guest, onOpenFriend }) {
         );
     }
 
-    if (state.phase === 'searching') {
+    if (searching) {
         return (
             <section className={styles.searching} aria-live="polite">
                 <div className={styles.radar} aria-hidden="true">
@@ -54,8 +86,12 @@ export default function StrangerPanel({ active, guest, onOpenFriend }) {
                 ) : (
                     <>
                         <h2>Looking for someone…</h2>
-                        <p>This usually takes a few seconds. Stay on this page.</p>
-                        {state.online > 0 && <p className={styles.onlineCount}>{state.online.toLocaleString()} online now</p>}
+                        <p>This usually takes a few seconds. You can switch tabs, we’ll keep looking.</p>
+                        <p className={styles.onlineCount}>
+                            {/* Hidden from screen readers, or the live region would read it every second */}
+                            <span className={styles.elapsed} aria-hidden="true">{elapsed}</span>
+                            {state.online > 0 && <> · {state.online.toLocaleString()} online now</>}
+                        </p>
                         <button className="btn btn-ghost" onClick={stranger.leave}>Cancel</button>
                     </>
                 )}

@@ -162,6 +162,23 @@ const userSchema = new mongoose.Schema(
             default: false
         },
 
+        // Password reset: a hashed 6-digit code, when it expires and wrong tries so far
+        resetCodeHash: {
+            type: String,
+            default: null,
+            select: false
+        },
+        resetCodeExpires: {
+            type: Date,
+            default: null,
+            select: false
+        },
+        resetAttempts: {
+            type: Number,
+            default: 0,
+            select: false
+        },
+
         // Socket ID for real-time communication
         socketId: {
             type: String,
@@ -244,6 +261,9 @@ userSchema.methods.toSafeObject = function() {
     // Remove sensitive fields
     delete user.password;
     delete user.blockedUsers;
+    delete user.resetCodeHash;
+    delete user.resetCodeExpires;
+    delete user.resetAttempts;
     delete user.__v; // Version key
 
     return user;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Ghost, Sparkles, X, Lock, Ban, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { COUNTRIES, GENDERS } from '../../lib/countries';
@@ -6,6 +6,7 @@ import styles from './StrangerIntro.module.css';
 
 const TERMS_KEY = 'blinktalk:terms';
 const INTERESTS_KEY = 'blinktalk:interests';
+const FILTERS_KEY = 'blinktalk:filters';
 const MAX_TAG_LENGTH = 24;
 
 function readStorage(key, fallback) {
@@ -25,7 +26,7 @@ const clock = date => new Date(date).toLocaleTimeString([], { hour: 'numeric', m
 const dayAndClock = date => new Date(date).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Type a tag, press Enter or comma to add it */
-function InterestInput({ tags, setTags, max }) {
+function InterestInput({ tags, setTags, max, describedBy }) {
     const [draft, setDraft] = useState('');
     const full = tags.length >= max;
 
@@ -62,8 +63,9 @@ function InterestInput({ tags, setTags, max }) {
                     onKeyDown={onKeyDown}
                     onBlur={add}
                     maxLength={MAX_TAG_LENGTH}
-                    placeholder={tags.length ? 'Add another' : 'e.g. music, cricket, anime'}
+                    placeholder={tags.length ? 'Add another' : max > 1 ? 'e.g. music, cricket, anime' : 'e.g. music'}
                     aria-label="Add an interest"
+                    aria-describedby={describedBy}
                 />
             )}
         </div>
@@ -75,9 +77,17 @@ export default function StrangerIntro({ guest, online, limit, bannedUntil, conne
     const { openAuth } = useAuth();
     const maxTags = guest ? 1 : 5;
     const [tags, setTagsState] = useState(() => readStorage(INTERESTS_KEY, []).slice(0, maxTags));
-    const [gender, setGender] = useState('');
-    const [country, setCountry] = useState('');
+    const savedFilters = readStorage(FILTERS_KEY, {});
+    const [gender, setGenderState] = useState(savedFilters.gender || '');
+    const [country, setCountryState] = useState(savedFilters.country || '');
     const [accepted, setAccepted] = useState(() => !guest || readStorage(TERMS_KEY, false));
+    const [termsError, setTermsError] = useState(false);
+    const termsRef = useRef(null);
+
+    // Filters are remembered like interests, so a repeat visit starts where you left off
+    const saveFilters = next => writeStorage(FILTERS_KEY, { gender, country, ...next });
+    const setGender = value => { setGenderState(value); saveFilters({ gender: value }); };
+    const setCountry = value => { setCountryState(value); saveFilters({ country: value }); };
 
     const setTags = next => {
         setTagsState(next);
@@ -85,6 +95,12 @@ export default function StrangerIntro({ guest, online, limit, bannedUntil, conne
     };
 
     const start = () => {
+        // Say what's missing instead of leaving the button mysteriously disabled
+        if (!accepted) {
+            setTermsError(true);
+            termsRef.current?.focus();
+            return;
+        }
         if (guest) writeStorage(TERMS_KEY, true);
         const filters = guest ? undefined : { gender: gender || null, country: country || null };
         onStart({ interests: tags.slice(0, maxTags), filters });
@@ -137,14 +153,25 @@ export default function StrangerIntro({ guest, online, limit, bannedUntil, conne
                         <span className={styles.label}>
                             {guest ? 'Your interest (optional)' : 'Your interests (optional, up to 5)'}
                         </span>
-                        <InterestInput tags={tags} setTags={setTags} max={maxTags} />
-                        <small className={styles.hint}>We look for someone who shares one for a few seconds, then anyone.</small>
+                        <InterestInput tags={tags} setTags={setTags} max={maxTags} describedBy="interest-hint" />
+                        <small id="interest-hint" className={styles.hint}>
+                            We’ll try to match a shared interest first, then anyone. Press Enter to add.
+                        </small>
                     </div>
 
                     {guest ? (
                         <button className={styles.locked} onClick={() => openAuth('signup')}>
-                            <Lock size={16} />
-                            Gender and country filters, more interests and unlimited chats come with a free account
+                            <span className={styles.lockedTitle}>
+                                <Lock size={16} aria-hidden="true" />
+                                Free account perks
+                            </span>
+                            <span className={styles.perks}>
+                                <span>Gender & country filters</span>
+                                <span>Up to 5 interests</span>
+                                <span>Unlimited chats</span>
+                                <span>Keep friends</span>
+                            </span>
+                            <span className={styles.lockedCta}>Sign up free →</span>
                         </button>
                     ) : (
                         <div className={styles.filters}>
@@ -166,13 +193,25 @@ export default function StrangerIntro({ guest, online, limit, bannedUntil, conne
                     )}
 
                     {guest && (
-                        <label className={styles.terms}>
-                            <input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
-                            <span>I’m 18 or older and I’ll be kind: no harassment, no sharing anyone’s personal details.</span>
-                        </label>
+                        <div>
+                            <label className={`${styles.terms} ${termsError && !accepted ? styles.termsError : ''}`}>
+                                <input
+                                    ref={termsRef}
+                                    type="checkbox"
+                                    checked={accepted}
+                                    onChange={event => { setAccepted(event.target.checked); setTermsError(false); }}
+                                    aria-invalid={termsError && !accepted}
+                                    aria-describedby={termsError && !accepted ? 'terms-error' : undefined}
+                                />
+                                <span>I’m 18 or older and I’ll be kind: no harassment, no sharing anyone’s personal details.</span>
+                            </label>
+                            {termsError && !accepted && (
+                                <p id="terms-error" className="field-error" role="alert">Tick this box to start chatting.</p>
+                            )}
+                        </div>
                     )}
 
-                    <button className={`btn btn-primary btn-block ${styles.start}`} onClick={start} disabled={!connected || !accepted}>
+                    <button className={`btn btn-primary btn-block ${styles.start}`} onClick={start} disabled={!connected}>
                         <Sparkles size={18} />
                         {connected ? 'Start chatting' : 'Connecting…'}
                     </button>

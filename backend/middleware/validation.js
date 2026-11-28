@@ -254,6 +254,31 @@ const validatePasswordChange = [
 ];
 
 // ============================================
+// Password Reset Validation Rules
+// ============================================
+
+const validateForgotPassword = [
+    body('email')
+        .trim()
+        .isEmail().withMessage('Enter a valid email address'),
+    handleValidationErrors
+];
+
+const validateResetPassword = [
+    body('email')
+        .trim()
+        .isEmail().withMessage('Enter a valid email address'),
+    body('code')
+        .trim()
+        .matches(/^\d{6}$/).withMessage('Enter the 6-digit code from the email'),
+    body('password')
+        .isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+        .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
+        .withMessage('Password must contain at least one uppercase letter, one lowercase letter, and one number'),
+    handleValidationErrors
+];
+
+// ============================================
 // Export Validation Functions
 // ============================================
 
@@ -264,5 +289,7 @@ module.exports = {
     validateMessage,
     validateRoomCreation,
     validatePasswordChange,
+    validateForgotPassword,
+    validateResetPassword,
     handleValidationErrors
 };

@@ -24,7 +24,11 @@ http.interceptors.response.use(
     response => response,
     error => {
         // Only an expired/invalid session logs out - not a wrong password on the login form
-        const isLoginAttempt = error.config?.url?.startsWith('/auth/login') || error.config?.url?.startsWith('/auth/register');
+        // (A wrong password when changing it or deleting the account is also a 401,
+        // not an expired session.)
+        const url = error.config?.url || '';
+        const isLoginAttempt = ['/auth/login', '/auth/register', '/auth/reset-password', '/auth/account', '/auth/change-password']
+            .some(path => url.startsWith(path));
         if (error.response?.status === 401 && authToken && !isLoginAttempt) {
             onUnauthorized();
         }

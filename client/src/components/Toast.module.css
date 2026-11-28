@@ -62,8 +62,8 @@
 
 @media (max-width: 767px) {
     .host {
-        top: auto;
-        bottom: calc(var(--tabbar-height) + 12px + env(safe-area-inset-bottom));
+        /* Top of the screen, so toasts never cover the message box or tab bar */
+        top: calc(12px + env(safe-area-inset-top));
         right: 16px;
     }
 }

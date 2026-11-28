@@ -27,6 +27,11 @@
     font-weight: 600;
 }
 
+.elapsed {
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
 /* ---------- Searching: radar ---------- */
 
 .radar {
@@ -128,6 +133,9 @@
 
 .title h2 {
     font-size: var(--text-md);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .title p {
@@ -155,6 +163,13 @@
     padding: 9px 16px;
 }
 
+.messagesWrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
 .messages {
     flex: 1;
     min-height: 0;
@@ -163,7 +178,7 @@
     padding: 20px max(clamp(12px, 4vw, 48px), calc((100% - 880px) / 2));
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
 }
 
 .messages > :first-child {
@@ -195,10 +210,11 @@
     overflow-wrap: anywhere;
 }
 
-.bubble > span {
+.bubble > .time {
     display: block;
+    margin-top: 1px;
     text-align: right;
-    font-size: 0.6875rem;
+    font-size: var(--text-xs);
     opacity: 0.7;
 }
 
@@ -217,7 +233,33 @@
     font-weight: 500;
 }
 
+/* Runs of messages from one side stack tightly, with the tail on the last one
+   (same shapes as the friend chat) */
+.groupFirst {
+    margin-top: 8px;
+}
+
+.themRow:not(.groupLast) .bubble {
+    border-bottom-left-radius: 8px;
+}
+
+.themRow:not(.groupFirst) .bubble {
+    border-top-left-radius: 8px;
+}
+
+.meRow:not(.groupLast) .bubble {
+    border-bottom-right-radius: 8px;
+}
+
+.meRow:not(.groupFirst) .bubble {
+    border-top-right-radius: 8px;
+}
+
 .dots {
+    margin-top: 8px;
+}
+
+.dots.bubble {
     display: flex;
     gap: 4px;
     padding: 13px 14px;
@@ -339,14 +381,16 @@
 
 .reactions span {
     padding: 0 6px;
-    border-radius: 999px;
-    background: rgb(0 0 0 / 0.15);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    border: 1px solid var(--border);
     font-size: var(--text-sm);
     line-height: 1.5;
 }
 
 .reactions .mine {
-    outline: 1px solid currentColor;
+    border-color: var(--accent);
+    background: var(--accent-soft);
 }
 
 /* ---------- Icebreaker, hints, flags ---------- */
@@ -377,11 +421,41 @@
 .askIt {
     flex-shrink: 0;
     padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--accent-gradient);
-    color: var(--on-accent);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--on-accent-soft);
     font-weight: 700;
     font-size: var(--text-xs);
+}
+
+.askIt:hover {
+    background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+}
+
+.jump {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--accent);
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    box-shadow: var(--shadow-pop);
+    animation: jump-in 0.25s var(--ease-spring);
+}
+
+@keyframes jump-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 8px);
+    }
 }
 
 .escHint {
@@ -397,7 +471,7 @@
     font-size: var(--text-sm);
     font-weight: 600;
     pointer-events: none;
-    animation: bubble-in 0.2s var(--ease-spring);
+    animation: jump-in 0.2s var(--ease-spring);
 }
 
 .country {

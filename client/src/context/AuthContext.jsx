@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as authApi from '../api/auth';
 import { setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { clearDrafts } from '../lib/drafts';
 import { useTheme } from './ThemeContext';
 import { useToast } from './ToastContext';
 
@@ -45,6 +46,7 @@ export function AuthProvider({ children }) {
     }, [setTheme]);
 
     const clearSession = useCallback(() => {
+        clearDrafts(); // unsent messages shouldn't outlive the session on a shared device
         setAuthToken(null);
         writeToken(null);
         setToken(null);
@@ -83,6 +85,17 @@ export function AuthProvider({ children }) {
         startSession(result.user, result.token);
     }, [startSession]);
 
+    // A successful reset logs straight in
+    const resetPassword = useCallback(async (email, code, password) => {
+        const result = await authApi.resetPassword(email, code, password);
+        startSession(result.user, result.token);
+    }, [startSession]);
+
+    const deleteAccount = useCallback(async password => {
+        await authApi.deleteAccount(password);
+        clearSession();
+    }, [clearSession]);
+
     const logout = useCallback(async () => {
         if (status === 'user') {
             await authApi.logout().catch(() => {});
@@ -96,13 +109,15 @@ export function AuthProvider({ children }) {
         token,
         login,
         register,
+        resetPassword,
+        deleteAccount,
         logout,
         updateUser: setUser,
         authOpen: authMode !== null,
         authMode,
         openAuth: (mode = 'login') => setAuthMode(mode),
         closeAuth: () => setAuthMode(null)
-    }), [status, user, token, login, register, logout, authMode]);
+    }), [status, user, token, login, register, resetPassword, deleteAccount, logout, authMode]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
